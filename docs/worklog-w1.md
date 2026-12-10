@@ -13,7 +13,7 @@
 
 ---
 
-### Sinh viên 24110060
+### Sinh viên 24110060 - Nguyễn Võ Mạnh Tiến
 
 | Date | Task performed | Hours | AWS services / resources | Evidence (link / file) | Problems & how solved |
 | :--- | :--- | :---: | :--- | :--- | :--- |
