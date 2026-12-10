@@ -1,93 +1,80 @@
 # AWS Online Survey Platform with Results Analysis
 
-> **Môn học:** Cloud Computing – Đợt 2, HK1 2026-2027 · **Nhóm đề tài:** Domain Apps
-> **GVHD:** Huỳnh Xuân Phụng · **Thời gian:** 4 tuần (Phase 1)
+Đồ án môn Cloud Computing (Đợt 2, HK1 2026-2027) - Nhóm đề tài Domain Apps  
+GVHD: Huỳnh Xuân Phụng
 
-## 1. Mô tả đề tài
+## 1. Giới thiệu đề tài
 
-Xây dựng nền tảng **khảo sát trực tuyến** theo kiến trúc **Serverless** trên AWS Learner Lab, cho phép:
+Xây dựng nền tảng khảo sát trực tuyến chạy hoàn toàn Serverless trên AWS Academy Learner Lab:
+- Tạo bài khảo sát từ JSON schema (tiêu đề, danh sách câu hỏi, loại câu hỏi, ràng buộc bắt buộc...).
+- Thu thập câu trả lời qua API (API Gateway + Lambda + DynamoDB).
+- Chống gửi trùng lặp bằng DynamoDB conditional write với khóa `(surveyId, respondentKey)`.
+- Export dữ liệu phản hồi sang S3, dùng Glue Crawler tạo Data Catalog và chạy Athena SQL để thống kê kết quả.
+- Vẽ biểu đồ thống kê (tỷ lệ đáp án, số lượt trả lời...).
 
-- **Tạo khảo sát** bằng *Survey Builder* – mỗi khảo sát được mô tả bằng một **JSON schema** (tiêu đề, danh sách câu hỏi, loại câu hỏi, ràng buộc bắt buộc…).
-- **Thu thập phản hồi** qua REST API (**API Gateway + Lambda + DynamoDB**).
-- **Chống gửi trùng** (duplicate-response prevention) bằng DynamoDB *conditional write* trên khóa `(surveyId, respondentKey)`.
-- **Export dữ liệu sang S3** → **Glue Crawler** tạo Data Catalog → **Athena** chạy SQL thống kê.
-- **Hiển thị biểu đồ kết quả** (tỷ lệ đáp án, số lượt phản hồi, phân bố theo thời gian…).
+Các dịch vụ AWS sử dụng: API Gateway, Lambda, DynamoDB, S3, Glue, Athena, CloudWatch, IAM (`LabRole`).
 
-**Dịch vụ AWS sử dụng:** API Gateway, Lambda, DynamoDB, S3, Glue, Athena, CloudWatch, IAM (`LabRole`).
-
-## 2. Kiến trúc
+## 2. Sơ đồ kiến trúc
 
 ![Architecture v1](architecture/architecture-v1.png)
 
-- File nguồn sơ đồ: [`architecture/architecture-v1.drawio`](architecture/architecture-v1.drawio) (mở bằng [draw.io](https://app.diagrams.net))
-- Mô tả luồng dữ liệu: [`architecture/README.md`](architecture/README.md)
+- File nguồn draw.io: [architecture/architecture-v1.drawio](architecture/architecture-v1.drawio)
+- Mô tả luồng xử lý: [architecture/README.md](architecture/README.md)
 
-## 3. Quy ước triển khai (BẮT BUỘC)
+## 3. Quy ước triển khai
 
-### 3.1. Region
+### Region & IAM
+- Triển khai duy nhất tại region **`us-east-1`** (US East - N. Virginia).
+- Dùng **`LabRole`** (hoặc `LabInstanceProfile`) có sẵn của Learner Lab, không tạo mới IAM User hay IAM Role.
 
-| Mục | Giá trị |
-| :--- | :--- |
-| Region | **`us-east-1`** (US East – N. Virginia) |
-| IAM | Chỉ dùng **`LabRole`** / `LabInstanceProfile` có sẵn – **không tạo IAM User/Role** |
+### Quy tắc gắn Tag
+Mọi tài nguyên AWS khi tạo đều phải gắn đủ 2 tag:
 
-> Trước khi tạo bất kỳ tài nguyên nào, kiểm tra góc phải trên AWS Console đang ở **N. Virginia (us-east-1)**.
-
-### 3.2. Quy tắc gắn Tag
-
-Mọi tài nguyên AWS (DynamoDB, S3, Lambda, API Gateway, Glue, Athena workgroup…) phải gắn **đủ 2 tag**:
-
-| Key | Value | Ví dụ |
+| Key | Value | Ghi chú |
 | :--- | :--- | :--- |
-| `Project` | `OnlineSurveyPlatform` (cố định, phân biệt hoa/thường) | `OnlineSurveyPlatform` |
-| `Owner` | MSSV của người tạo tài nguyên | `24110060` |
+| `Project` | `OnlineSurveyPlatform` | Giữ nguyên chữ hoa/thường |
+| `Owner` | MSSV người tạo | Ví dụ: `24110050`, `24110060` |
 
-### 3.3. Quy ước đặt tên tài nguyên
+### Quy ước đặt tên
+- Bảng DynamoDB: `Surveys`, `SurveyResponses`
+- S3 bucket: `survey-<muc-dich>-<MSSV>` (ví dụ `survey-raw-data-24110060`)
+- Lambda function: `survey-<chuc-nang>` (ví dụ `survey-submit-response`)
+- Glue: database `survey_db`, crawler `survey-responses-crawler`
 
-| Loại | Quy ước | Ví dụ |
-| :--- | :--- | :--- |
-| DynamoDB table | PascalCase | `Surveys`, `SurveyResponses` |
-| S3 bucket | `survey-<mục-đích>-<MSSV>` (tên phải duy nhất toàn cầu) | `survey-raw-data-24110060` |
-| Lambda function | `survey-<chức-năng>` | `survey-submit-response` |
-| Glue database / crawler | `survey_db`, `survey-responses-crawler` | |
+### Dọn dẹp & chi phí
+- Kết thúc mỗi buổi làm việc nhớ bấm End Lab trên Learner Lab.
+- Không tạo EC2 hay NAT Gateway để tránh tốn budget.
 
-### 3.4. Dọn dẹp & chi phí
-
-- Kết thúc mỗi buổi lab: **End Lab**, dừng/xóa tài nguyên không cần thiết (Glue crawler, Athena query…).
-- Không tạo EC2/NAT Gateway (không cần cho kiến trúc serverless).
-- Cuối đợt báo cáo chi phí tổng trong `docs/`.
-
-## 4. Thiết kế dữ liệu (v1)
+## 4. Thiết kế dữ liệu (Tuần 1)
 
 | Bảng DynamoDB | Partition key | Sort key | Capacity | Mục đích |
 | :--- | :--- | :--- | :--- | :--- |
-| `Surveys` | `surveyId` (S) | – | On-demand | Lưu thông tin & JSON schema khảo sát |
-| `SurveyResponses` | `surveyId` (S) | `respondentKey` (S) | On-demand | Lưu phản hồi; khóa kết hợp dùng để chống gửi trùng |
+| `Surveys` | `surveyId` (S) | - | On-demand | Lưu thông tin và JSON schema bài khảo sát |
+| `SurveyResponses` | `surveyId` (S) | `respondentKey` (S) | On-demand | Lưu câu trả lời và kiểm tra trùng lặp |
 
 | S3 bucket | Mục đích |
 | :--- | :--- |
-| `survey-raw-data-24110060` | Dữ liệu phản hồi export từ DynamoDB (nguồn cho Glue/Athena) |
-| `survey-athena-results-24110060` | Kết quả truy vấn Athena |
+| `survey-raw-data-24110060` | Chứa dữ liệu phản hồi export từ DynamoDB để Glue/Athena đọc |
+| `survey-athena-results-24110060` | Lưu kết quả query từ Athena |
 
 ## 5. Cấu trúc thư mục
 
 ```text
 AWS_OnlineSurveyPlatform/
-├── README.md               # Mô tả đề tài & quy ước
+├── README.md
 ├── .gitignore
-├── architecture/           # Sơ đồ kiến trúc (draw.io + PNG)
-├── evidence/
-│   └── week1/              # Ảnh chụp Console (Account ID, Region, thời gian)
-└── docs/                   # Worklog, báo cáo tuần, ghi chú dịch vụ
+├── architecture/        # Sơ đồ kiến trúc (.drawio và .png)
+├── evidence/week1/      # Ảnh chụp AWS Console theo từng tuần
+└── docs/                # Worklog cá nhân và ghi chú dịch vụ
 ```
 
-## 6. Thành viên
+## 6. Thành viên nhóm
 
-| MSSV | Họ tên | Vai trò chính |
-| :--- | :--- | :--- |
-| 24110060 | *(điền)* | Lưu trữ & phân tích: S3, Glue, Athena, LabRole |
-| `24110050` | Phan Thế Quân | API & dữ liệu: API Gateway, Lambda, DynamoDB, kiến trúc, repo |
+| MSSV | Họ tên | Phần phụ trách chính | Worklog Tuần 1 |
+| :--- | :--- | :--- | :--- |
+| 24110060 | *(điền tên)* | S3, Glue, Athena, kiểm tra LabRole | [worklog-24110060-w1.md](docs/worklog-24110060-w1.md) |
+| 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, kiến trúc, repo | [worklog-24110050-w1.md](docs/worklog-24110050-w1.md) |
 
 ## 7. Khai báo sử dụng AI
 
-Xem mục **AI Usage** trong từng báo cáo tuần (`docs/worklog-week*.md`).
+Trong Tuần 1, nhóm có dùng AI (Antigravity / ChatGPT) để tham khảo giới hạn dịch vụ trong Learner Lab, gợi ý cấu trúc thư mục repo, soạn nháp README và vẽ khung sơ đồ draw.io. Toàn bộ tài nguyên trên AWS Console đều do thành viên tự tạo và kiểm tra lại.

@@ -1,11 +1,9 @@
 # Architecture v1
 
-| File | Mô tả |
-| :--- | :--- |
-| [`architecture-v1.drawio`](architecture-v1.drawio) | File nguồn sơ đồ (mở bằng https://app.diagrams.net hoặc draw.io Desktop, dùng bộ icon AWS 2024) |
-| `architecture-v1.png` | Ảnh xuất từ draw.io (*File → Export as → PNG*, Zoom 200%, Border 10) |
+- [architecture-v1.drawio](architecture-v1.drawio): File nguồn vẽ trên draw.io (bộ icon AWS).
+- [architecture-v1.png](architecture-v1.png): Ảnh xuất từ file draw.io.
 
-## Sơ đồ tóm tắt (Mermaid – GitHub tự render)
+## Sơ đồ tổng quan
 
 ```mermaid
 flowchart LR
@@ -33,26 +31,10 @@ flowchart LR
     end
 ```
 
-## Luồng dữ liệu
+## Luồng xử lý chính
 
-### ① Thu thập dữ liệu (OLTP)
-1. Người tạo khảo sát dùng **Survey Builder** sinh ra JSON schema → `POST /surveys` → Lambda lưu vào bảng **`Surveys`**.
-2. Người trả lời mở `GET /surveys/{id}` → frontend dựng form từ JSON schema.
-3. Gửi bài `POST /surveys/{id}/responses` → Lambda validate theo schema rồi `PutItem` vào **`SurveyResponses`** với
-   `ConditionExpression: attribute_not_exists(respondentKey)` → nếu đã tồn tại trả về **409 Conflict** (chống gửi trùng).
-
-### ② Phân tích thống kê (OLAP)
-4. **EventBridge** kích hoạt Lambda `survey-export` định kỳ → đọc phản hồi từ DynamoDB → ghi file JSON (mỗi dòng 1 bản ghi) vào `s3://survey-raw-data-24110060/responses/surveyId=<id>/`.
-5. **Glue Crawler** quét S3 → tạo/cập nhật bảng trong Glue Data Catalog (`survey_db`).
-6. `GET /surveys/{id}/results` → Lambda gọi **Athena** chạy SQL (đếm lượt, % từng đáp án…) → kết quả ghi ra `survey-athena-results-24110060` → trả JSON cho frontend vẽ **biểu đồ**.
-
-### ③ Bảo mật & Giám sát
-- Mọi Lambda và Glue Crawler dùng **`LabRole`** (Learner Lab không cho tạo role mới).
-- Log/metric của API Gateway và Lambda đẩy về **CloudWatch** (Week 3: thêm alarm lỗi 5xx, dashboard).
-- S3 bật *Block all public access*; API bật CORS cho domain frontend.
-
-## Lịch sử phiên bản
-
-| Version | Ngày | Thay đổi |
-| :--- | :--- | :--- |
-| v1 | 10/12/2026 | Sơ đồ ban đầu (Week 1) |
+1. **Tạo và lấy khảo sát:** Người tạo thiết kế form bằng Survey Builder sinh ra JSON schema, gọi `POST /surveys` để Lambda lưu vào bảng `Surveys`. Người trả lời mở `GET /surveys/{id}` để frontend render câu hỏi.
+2. **Nộp bài và chống trùng:** Khi gửi `POST /surveys/{id}/responses`, Lambda kiểm tra dữ liệu rồi ghi vào `SurveyResponses` bằng `PutItem` kèm `ConditionExpression: attribute_not_exists(respondentKey)`. Nếu khóa này đã tồn tại thì trả về 409 Conflict.
+3. **Export sang S3 và phân tích:** EventBridge chạy định kỳ kích hoạt Lambda `survey-export` đẩy dữ liệu phản hồi sang bucket `survey-raw-data-24110060`. Glue Crawler quét bucket này để cập nhật schema vào Glue Data Catalog (`survey_db`).
+4. **Truy vấn thống kê:** Khi xem kết quả (`GET /surveys/{id}/results`), Lambda gọi Athena chạy SQL tính số lượng, tỷ lệ phần trăm từng đáp án (output lưu ở `survey-athena-results-24110060`) rồi trả về cho frontend vẽ biểu đồ.
+5. **Phân quyền và giám sát:** Toàn bộ Lambda và Glue Crawler dùng `LabRole`. Log và metric của API Gateway, Lambda được ghi về CloudWatch.
