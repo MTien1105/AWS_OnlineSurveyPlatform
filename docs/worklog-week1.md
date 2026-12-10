@@ -6,7 +6,7 @@
 | MSSV | Họ tên | Vai trò Tuần 1 | Tổng giờ |
 | :--- | :--- | :--- | :---: |
 | 24110060 | *(điền)* | Nghiên cứu S3/Glue/Athena/LabRole, tạo S3 buckets | 8 *(cần bổ sung 1h trong `worklog-24110060-w1.md`)* |
-| *(điền MSSV)* | Phan Thế Quân | Thiết lập repo, kiến trúc v1, thiết kế & tạo bảng DynamoDB | 8 |
+| 24110050 | Phan Thế Quân | Thiết lập repo, kiến trúc v1, thiết kế & tạo bảng DynamoDB | 8 |
 | **Tổng nhóm** | | | **16** |
 
 ---
@@ -34,15 +34,15 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | S3 | `survey-raw-data-24110060` | us-east-1 | Block all public access | Project, Owner | 24110060 |
 | S3 | `survey-athena-results-24110060` | us-east-1 | Block all public access | Project, Owner | 24110060 |
-| DynamoDB | `Surveys` | us-east-1 | On-demand, PK `surveyId` (S) | Project, Owner | *(MSSV)* |
-| DynamoDB | `SurveyResponses` | us-east-1 | On-demand, PK `surveyId` (S), SK `respondentKey` (S) | Project, Owner | *(MSSV)* |
+| DynamoDB | `Surveys` | us-east-1 | On-demand, PK `surveyId` (S) | Project, Owner | 24110050 |
+| DynamoDB | `SurveyResponses` | us-east-1 | On-demand, PK `surveyId` (S), SK `respondentKey` (S) | Project, Owner | 24110050 |
 
 ---
 
 ## 3. Worklog chi tiết (tách riêng theo thành viên)
 
 - **Sinh viên 24110060:** [`docs/worklog-24110060-w1.md`](worklog-24110060-w1.md) *(bảng gốc ghi tổng 8h nhưng các dòng hiện cộng được 7h — cần bổ sung thêm 1h)*
-- **Sinh viên *(MSSV)* – Phan Thế Quân:** [`docs/worklog-MSSV-w1.md`](worklog-MSSV-w1.md) *(8h — đổi `MSSV` thành mã số sinh viên của bạn)*
+- **Sinh viên 24110050 – Phan Thế Quân:** [`docs/worklog-24110050-w1.md`](worklog-24110050-w1.md) *(8h)*
 
 ---
 
@@ -68,7 +68,7 @@ Tuần 1 chỉ tạo S3 bucket rỗng và bảng DynamoDB On-demand không có t
 
 | Công cụ | Phần được hỗ trợ | Mức độ | Người kiểm tra lại |
 | :--- | :--- | :--- | :--- |
-| Antigravity (AI coding assistant) | Giải thích đề tài; soạn khung `README.md`, `.gitignore`, sơ đồ `architecture-v1.drawio` / Mermaid, mẫu báo cáo này | Sinh bản nháp, nhóm chỉnh sửa | *(MSSV)* |
+| Antigravity (AI coding assistant) | Giải thích đề tài; soạn khung `README.md`, `.gitignore`, sơ đồ `architecture-v1.drawio` / Mermaid, mẫu báo cáo này | Sinh bản nháp, nhóm chỉnh sửa | 24110050 |
 | *(điền nếu có, VD: ChatGPT)* | *(VD: tìm hiểu giới hạn Glue trong Learner Lab)* | Tham khảo | 24110060 |
 
 > Toàn bộ tài nguyên AWS (S3, DynamoDB) được tạo **thủ công trên AWS Console Learner Lab** bởi thành viên nhóm; AI không truy cập tài khoản AWS. Nhóm hiểu và giải thích được mọi cấu hình trong repo.

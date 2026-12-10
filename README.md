@@ -86,7 +86,7 @@ AWS_OnlineSurveyPlatform/
 | MSSV | Họ tên | Vai trò chính |
 | :--- | :--- | :--- |
 | 24110060 | *(điền)* | Lưu trữ & phân tích: S3, Glue, Athena, LabRole |
-| *(điền)* | Phan Thế Quân | API & dữ liệu: API Gateway, Lambda, DynamoDB, kiến trúc, repo |
+| `24110050` | Phan Thế Quân | API & dữ liệu: API Gateway, Lambda, DynamoDB, kiến trúc, repo |
 
 ## 7. Khai báo sử dụng AI
 
