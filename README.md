@@ -72,9 +72,9 @@ AWS_OnlineSurveyPlatform/
 
 | MSSV | Họ tên | Phần phụ trách chính | Worklog Tuần 1 |
 | :--- | :--- | :--- | :--- |
-| 24110060 | *(điền tên)* | S3, Glue, Athena, kiểm tra LabRole | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110060) |
+| 24110060 | Nguyễn Võ Mạnh Tiến | S3, Glue, Athena, kiểm tra LabRole | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110060) |
 | 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, kiến trúc, repo | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110050--phan-thế-quân) |
 
 ## 7. Khai báo sử dụng AI
 
-Trong Tuần 1, nhóm có dùng AI (Antigravity / ChatGPT) để tham khảo giới hạn dịch vụ trong Learner Lab, gợi ý cấu trúc thư mục repo, soạn nháp README và vẽ khung sơ đồ draw.io. Toàn bộ tài nguyên trên AWS Console đều do thành viên tự tạo và kiểm tra lại.
+Trong Tuần 1, nhóm có dùng AI (Antigravity) để tham khảo giới hạn dịch vụ trong Learner Lab, gợi ý cấu trúc thư mục repo, soạn nháp README và vẽ khung sơ đồ draw.io. Toàn bộ tài nguyên trên AWS Console đều do thành viên tự tạo và kiểm tra lại.
