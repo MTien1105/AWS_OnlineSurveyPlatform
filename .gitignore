@@ -1,0 +1,50 @@
+# ===== Secrets & AWS credentials (KHÔNG BAO GIỜ commit) =====
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+*.pem
+*.key
+*.ppk
+
+# ===== Node.js =====
+node_modules/
+npm-debug.log*
+yarn-error.log*
+dist/
+build/
+
+# ===== Python (Lambda) =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# ===== Lambda / IaC build artifacts =====
+*.zip
+.aws-sam/
+cdk.out/
+.serverless/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+
+# ===== Athena / query output tải về =====
+*.csv.metadata
+
+# ===== IDE & OS =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== draw.io backup =====
+*.drawio.bkp
+.$*.drawio*
