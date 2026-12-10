@@ -65,15 +65,15 @@ AWS_OnlineSurveyPlatform/
 ├── .gitignore
 ├── architecture/        # Sơ đồ kiến trúc (.drawio và .png)
 ├── evidence/week1/      # Ảnh chụp AWS Console theo từng tuần
-└── docs/                # Worklog cá nhân và ghi chú dịch vụ
+└── docs/                # Worklog nhóm và ghi chú dịch vụ
 ```
 
 ## 6. Thành viên nhóm
 
 | MSSV | Họ tên | Phần phụ trách chính | Worklog Tuần 1 |
 | :--- | :--- | :--- | :--- |
-| 24110060 | *(điền tên)* | S3, Glue, Athena, kiểm tra LabRole | [worklog-24110060-w1.md](docs/worklog-24110060-w1.md) |
-| 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, kiến trúc, repo | [worklog-24110050-w1.md](docs/worklog-24110050-w1.md) |
+| 24110060 | *(điền tên)* | S3, Glue, Athena, kiểm tra LabRole | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110060) |
+| 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, kiến trúc, repo | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110050--phan-thế-quân) |
 
 ## 7. Khai báo sử dụng AI
 
