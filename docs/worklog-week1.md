@@ -5,7 +5,7 @@
 
 | MSSV | Họ tên | Vai trò Tuần 1 | Tổng giờ |
 | :--- | :--- | :--- | :---: |
-| 24110060 | *(điền)* | Nghiên cứu S3/Glue/Athena/LabRole, tạo S3 buckets | 8 *(cần bổ sung 1h, xem 3.1)* |
+| 24110060 | *(điền)* | Nghiên cứu S3/Glue/Athena/LabRole, tạo S3 buckets | 8 *(cần bổ sung 1h trong `worklog-24110060-w1.md`)* |
 | *(điền MSSV)* | Phan Thế Quân | Thiết lập repo, kiến trúc v1, thiết kế & tạo bảng DynamoDB | 8 |
 | **Tổng nhóm** | | | **16** |
 
@@ -39,30 +39,10 @@
 
 ---
 
-## 3. Worklog chi tiết
+## 3. Worklog chi tiết (tách riêng theo thành viên)
 
-### 3.1. Sinh viên 24110060
-
-| Date | Task performed | Hours | AWS services / resources | Evidence (link / file) | Problems & how solved |
-| :--- | :--- | :---: | :--- | :--- | :--- |
-| 07/12 | Nghiên cứu vai trò & giới hạn Learner Lab của S3, AWS Glue, Amazon Athena và `LabRole` | 3 | S3, Glue, Athena, IAM | [`docs/services-analytics-notes.md`](services-analytics-notes.md) | Cần lưu ý giới hạn Glue (≤ 10 workers, concurrency 1) ➔ ghi chú vào tài liệu |
-| 09/12 | Kiểm tra IAM `LabRole`; tạo 2 S3 buckets & gắn Tags tại `us-east-1` | 2 | IAM (`LabRole`), S3 | `evidence/week1/01-iam-labrole.png`, `02-s3-buckets.png`, `03-s3-tags.png` | Tên S3 bucket phải duy nhất toàn cầu ➔ thêm MSSV vào cuối tên bucket |
-| 09/12 | Thiết lập GitHub nhóm, viết ghi chú phân tích & đẩy ảnh evidence lên Git | 2 | GitHub | Commit trên nhánh `main` | Cảnh báo `LF will be replaced by CRLF` trên Windows ➔ kiểm tra lại file và push thành công |
-| *(điền)* | ⚠️ *Bản gốc ghi tổng 8h nhưng các dòng chỉ cộng được 7h – 24110060 bổ sung công việc còn thiếu (≥ 1h)* | *(1)* | | | |
-| **Total** | | **7 + ?** | | | |
-
-### 3.2. Sinh viên *(MSSV)* – Phan Thế Quân
-
-> ⚠️ Chỉnh lại ngày / số giờ / vấn đề gặp phải cho đúng thực tế trước khi nộp.
-
-| Date | Task performed | Hours | AWS services / resources | Evidence (link / file) | Problems & how solved |
-| :--- | :--- | :---: | :--- | :--- | :--- |
-| 07/12 | Nghiên cứu API Gateway, Lambda, DynamoDB (capacity mode, conditional write), CloudWatch; giới hạn Learner Lab | 3 | API Gateway, Lambda, DynamoDB, CloudWatch | Ghi chú trong [README](../README.md) mục 4 | Phân vân Provisioned vs On-demand ➔ chọn On-demand vì lưu lượng thấp, không tốn phí cố định |
-| 08/12 | Thiết kế data model DynamoDB & cơ chế chống gửi trùng (`surveyId` + `respondentKey`) | 1.5 | DynamoDB | [README](../README.md) mục 4 | – |
-| 10/12 | Viết `README.md` (mô tả đề tài, quy tắc Tag, Region), `.gitignore`; chuẩn hóa cấu trúc repo | 1 | GitHub | `README.md`, `.gitignore` | Thư mục `evidence/Week1` khác `week1` (GitHub phân biệt hoa/thường) ➔ đổi tên thống nhất `evidence/week1` |
-| 10/12 | Vẽ Architecture Diagram v1 trên draw.io | 1.5 | Tất cả dịch vụ | [`architecture/`](../architecture/) | – |
-| 10/12 | Tạo bảng `Surveys`, `SurveyResponses` (On-demand, Tag) tại `us-east-1`; chụp evidence | 1 | DynamoDB | `evidence/week1/04..06-*.png` | *(điền nếu có)* |
-| **Total** | | **8** | | | |
+- **Sinh viên 24110060:** [`docs/worklog-24110060-w1.md`](worklog-24110060-w1.md) *(bảng gốc ghi tổng 8h nhưng các dòng hiện cộng được 7h — cần bổ sung thêm 1h)*
+- **Sinh viên *(MSSV)* – Phan Thế Quân:** [`docs/worklog-MSSV-w1.md`](worklog-MSSV-w1.md) *(8h — đổi `MSSV` thành mã số sinh viên của bạn)*
 
 ---
 
