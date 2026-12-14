@@ -1,0 +1,93 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OnlineSurveySchema",
+  "description": "Cấu trúc JSON cho một bài khảo sát (Survey Builder)",
+  "type": "object",
+  "required": ["title", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "surveyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "Mã khảo sát (nếu bỏ trống hệ thống tự sinh)"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Tiêu đề bài khảo sát"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Mô tả ngắn mục đích khảo sát"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Thời gian tạo (ISO 8601 UTC)"
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["questionId", "text", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "type": {
+            "type": "string",
+            "enum": ["single_choice", "multiple_choice", "rating", "text"]
+          },
+          "required": {
+            "type": "boolean",
+            "default": true
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Bắt buộc với single_choice và multiple_choice"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "surveyId": "sv01",
+      "title": "Khảo sát mức độ hài lòng môn Cloud Computing",
+      "description": "Đánh giá chất lượng giảng dạy và bài thực hành AWS",
+      "questions": [
+        {
+          "questionId": "q1",
+          "text": "Bạn đánh giá thế nào về nội dung thực hành AWS?",
+          "type": "single_choice",
+          "required": true,
+          "options": ["Rat hai long", "Hai long", "Binh thuong", "Chua hai long"]
+        },
+        {
+          "questionId": "q2",
+          "text": "Góp ý thêm cho giảng viên (nếu có)",
+          "type": "text",
+          "required": false
+        }
+      ]
+    }
+  ]
+}
