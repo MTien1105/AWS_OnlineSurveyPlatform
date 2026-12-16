@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Survey Results Charts</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; }
+    h2 { text-align: center; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+  </style>
+</head>
+<body>
+  <h2>Thống kê kết quả khảo sát (Athena Results)</h2>
+  <p style="text-align:center;">Câu hỏi q1 - Tổng số phản hồi: 5</p>
+
+  <div class="charts">
+    <div class="card">
+      <canvas id="barChart"></canvas>
+    </div>
+    <div class="card">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const labels = ["Rat hai long", "Hai long", "Binh thuong"];
+    const counts = [3, 1, 1];
+    const percentages = [60, 20, 20];
+
+    new Chart(document.getElementById("barChart"), {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "Số lượt chọn",
+          data: counts,
+          backgroundColor: ["#2e7d32", "#1976d2", "#ed6c02"]
+        }]
+      },
+      options: { plugins: { title: { display: true, text: "Phân bố số phiếu (Bar Chart)" } } }
+    });
+
+    new Chart(document.getElementById("pieChart"), {
+      type: "pie",
+      data: {
+        labels: labels.map((l, i) => `${l} (${percentages[i]}%)`),
+        datasets: [{
+          data: percentages,
+          backgroundColor: ["#2e7d32", "#1976d2", "#ed6c02"]
+        }]
+      },
+      options: { plugins: { title: { display: true, text: "Tỷ lệ phần trăm (Pie Chart)" } } }
+    });
+  </script>
+</body>
+</html>
