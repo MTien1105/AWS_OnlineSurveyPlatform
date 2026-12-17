@@ -9,7 +9,7 @@
 | MSSV | Họ tên | Phần phụ trách Tuần 2 | Tổng giờ |
 | :--- | :--- | :--- | :---: |
 | `24110050` | Phan Thế Quân (Nhóm trưởng) | JSON schema, Lambda (`create_survey`, `get_survey`, `submit_response`), API Gateway, test API | 8 |
-| `24110060` | Nguyễn Võ Mạnh Tiến | Lambda export DynamoDB -> S3, Glue Crawler, Athena thống kê, biểu đồ kết quả | *(chờ ghép)* |
+| `24110060` | Nguyễn Võ Mạnh Tiến | Lambda export DynamoDB -> S3, Glue Crawler, Athena thống kê, biểu đồ kết quả | 8.5 |
 
 ---
 
@@ -25,9 +25,12 @@
 
 ---
 
-### Sinh viên 24110060 – Nguyễn Võ Mạnh Tiến (Tổng: ... giờ)
+### Sinh viên 24110060 – Nguyễn Võ Mạnh Tiến (Tổng: 8.5 giờ)
 
 | Date | Task performed | Hours | AWS services / resources | Evidence (link / file) | Problems & how solved |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| 14/12 | Tạo mẫu `sample-responses.json` và thiết lập AWS Glue Crawler quét dữ liệu trên S3 | | S3, Glue | `src/schemas/sample-responses.json`, `evidence/week2/glue-crawler.png` | |
-| **Total** | | **...** | | | |
+| 14/12 | Chuyển sang acc AWS chung (`us-east-1`), tạo lại 2 S3 buckets gắn Tags, tạo file JSON Lines mẫu & chạy AWS Glue Crawler (dùng `LabRole`) | 2.5 | S3, AWS Glue (Database, Crawler), IAM (`LabRole`) | `src/schemas/sample-responses.json`, `evidence/week2/glue-crawler.png` | S3 trùng tên toàn cầu với acc cũ ➔ đổi thành `survey-raw-data-team5060` & `survey-athena-results-team5060`; giao diện Glue mới nằm trong *Catalog explorer* |
+| 15/12 | Cấu hình Query result location cho Amazon Athena và chạy SQL thống kê số lượt & tỷ lệ % từng đáp án | 2.5 | Amazon Athena, S3 | `src/analytics/queries.sql`, `evidence/week2/athena-settings.png`, `athena-results.png` | Cần trỏ Output location về S3 trước khi chạy query ➔ cấu hình trong tab Settings của Athena |
+| 16/12 | Tạo Lambda `survey-export-s3` đọc DynamoDB xuất JSON Lines sang S3 và tạo giao diện biểu đồ Results Charts (Chart.js) | 2.5 | Lambda (`LabRole`), DynamoDB, S3 | `src/analytics/export_to_s3.py`, `src/charts/index.html`, `evidence/week2/lambda-export.png`, `results-charts.png` | Giao diện Lambda đổi sang *Event Functions* và kiểu `Decimal` của DynamoDB không xuất JSON trực tiếp được ➔ chọn `LabRole` và ép kiểu sang `int`/`float` |
+| 17/12 | Rà soát lại code, ảnh evidence trên GitHub, hoàn thiện Worklog & gửi trưởng nhóm tổng hợp nộp bài | 1 | GitHub | Commit trên nhánh `main` | Kiểm tra ảnh chụp đủ Account ID, `us-east-1`, ngày giờ khớp với từng ngày trong Worklog |
+| **Total** | | **8.5** | | | |
