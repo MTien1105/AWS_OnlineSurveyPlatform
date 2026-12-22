@@ -54,27 +54,58 @@ Mọi tài nguyên AWS khi tạo đều phải gắn đủ 2 tag:
 
 | S3 bucket | Mục đích |
 | :--- | :--- |
-| `survey-raw-data-24110060` | Chứa dữ liệu phản hồi export từ DynamoDB để Glue/Athena đọc |
-| `survey-athena-results-24110060` | Lưu kết quả query từ Athena |
+| `survey-raw-data-team5060` | Chứa dữ liệu phản hồi export từ DynamoDB để Glue/Athena đọc |
+| `survey-athena-results-team5060` | Lưu kết quả query từ Athena |
 
-## 5. Cấu trúc thư mục
+## 5. Hướng dẫn Deploy & Dọn dẹp (IaC)
+
+Template AWS SAM / CloudFormation nằm tại [`infra/template.yaml`](infra/template.yaml), sử dụng trực tiếp **`LabRole`** có sẵn qua parameter `LabRoleArn` (không tạo mới IAM Role/User).
+
+### Deploy bằng AWS SAM CLI (tại `us-east-1`)
+
+```bash
+sam build -t infra/template.yaml
+sam deploy --stack-name online-survey-platform --region us-east-1 --resolve-s3 \
+  --parameter-overrides LabRoleArn=arn:aws:iam::<ACCOUNT_ID>:role/LabRole
+```
+
+### Chạy Frontend cục bộ
+Mở trực tiếp file [`src/frontend/index.html`](src/frontend/index.html) trên trình duyệt (hoặc chạy live server), nhập Invoke URL của API Gateway để tạo khảo sát và gửi phản hồi.
+
+### Dọn dẹp tài nguyên (Cleanup)
+Để tránh tốn budget Learner Lab sau khi kết thúc đồ án hoặc kiểm thử bằng stack mới:
+1. Làm rỗng 2 S3 bucket (`survey-raw-data-team5060`, `survey-athena-results-team5060`) trước khi xóa stack.
+2. Xóa CloudFormation stack:
+   ```bash
+   aws cloudformation delete-stack --stack-name online-survey-platform --region us-east-1
+   ```
+3. Kiểm tra lại trên Console (Lambda, API Gateway, DynamoDB, S3, Glue Crawler) đảm bảo không còn tài nguyên dư thừa và bấm **End Lab**.
+
+## 6. Cấu trúc thư mục
 
 ```text
 AWS_OnlineSurveyPlatform/
 ├── README.md
 ├── .gitignore
 ├── architecture/        # Sơ đồ kiến trúc (.drawio và .png)
-├── evidence/week1/      # Ảnh chụp AWS Console theo từng tuần
-└── docs/                # Worklog nhóm và ghi chú dịch vụ
+├── infra/               # Template CloudFormation / SAM (template.yaml)
+├── src/
+│   ├── api/             # Lambda handlers (create_survey, get_survey, submit_response)
+│   ├── analytics/       # Export DynamoDB -> S3, Athena SQL, get_results
+│   ├── frontend/        # Web UI (Survey Builder & Form trả lời)
+│   ├── charts/          # Biểu đồ kết quả (Chart.js)
+│   └── schemas/         # JSON Schema & mẫu dữ liệu
+├── evidence/week1..3/   # Ảnh chụp AWS Console theo từng tuần
+└── docs/                # Kế hoạch tuần, worklog nhóm và ghi chú dịch vụ
 ```
 
-## 6. Thành viên nhóm
+## 7. Thành viên nhóm
 
-| MSSV | Họ tên | Phần phụ trách chính | Worklog Tuần 1 |
-| :--- | :--- | :--- | :--- |
-| 24110060 | Nguyễn Võ Mạnh Tiến | S3, Glue, Athena, kiểm tra LabRole | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110060) |
-| 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, kiến trúc, repo | [worklog-w1.md](docs/worklog-w1.md#sinh-viên-24110050--phan-thế-quân) |
+| MSSV | Họ tên | Phần phụ trách chính |
+| :--- | :--- | :--- |
+| 24110060 | Nguyễn Võ Mạnh Tiến | S3, Glue, Athena, Export Lambda, Charts, kiểm tra LabRole |
+| 24110050 | Phan Thế Quân | API Gateway, Lambda, DynamoDB, Frontend, IaC, kiến trúc, repo |
 
-## 7. Khai báo sử dụng AI
+## 8. Khai báo sử dụng AI
 
-Trong Tuần 1, nhóm có dùng AI (Antigravity) để tham khảo giới hạn dịch vụ trong Learner Lab, gợi ý cấu trúc thư mục repo, soạn nháp README và vẽ khung sơ đồ draw.io. Toàn bộ tài nguyên trên AWS Console đều do thành viên tự tạo và kiểm tra lại.
+Xem chi tiết mục khai báo AI trong báo cáo hàng tuần nộp trên hệ thống và các file `docs/worklog-w*.md`.

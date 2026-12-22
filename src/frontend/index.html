@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Survey Platform – AWS Serverless</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --success-bg: #dafbe1;
+      --success-text: #116329;
+      --warn-bg: #fff8c5;
+      --warn-text: #7d4e00;
+      --err-bg: #ffebe9;
+      --err-text: #cf222e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 920px; margin: 28px auto; padding: 0 16px; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 20px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .api-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .api-bar label { font-size: 13px; font-weight: 600; }
+    .api-bar input { flex: 1; min-width: 260px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .hidden { display: none; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    .btn {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f3f4f6;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { color: var(--err-text); border-color: #f0b7b3; background: #fff; }
+    .q-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fbfcfd;
+    }
+    .q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 14px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .alert.success { background: var(--success-bg); color: var(--success-text); border: 1px solid #aceebb; }
+    .alert.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #eac54f; }
+    .alert.error { background: var(--err-bg); color: var(--err-text); border: 1px solid #ffcecb; }
+    .opt-label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; font-weight: 400; }
+    .opt-label input { width: auto; }
+    pre {
+      background: #161b22;
+      color: #e6edf3;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Online Survey Platform (AWS Serverless)</h1>
+      <p>API Gateway &rarr; Lambda &rarr; DynamoDB (chống gửi trùng 409 Conflict) &rarr; S3 &rarr; Glue &rarr; Athena</p>
+      <div class="api-bar">
+        <label for="apiBaseUrl">API Base URL:</label>
+        <input id="apiBaseUrl" type="text" value="https://f3dz1l8v6a.execute-api.us-east-1.amazonaws.com" />
+        <button class="btn" type="button" onclick="saveApiUrl()">Lưu URL</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('builder', this)">1. Tạo khảo sát (Survey Builder)</button>
+      <button class="tab-btn" onclick="switchTab('respond', this)">2. Trả lời khảo sát</button>
+      <button class="tab-btn" onclick="switchTab('results', this)">3. Kết quả &amp; Biểu đồ</button>
+    </div>
+
+    <!-- TAB 1: SURVEY BUILDER -->
+    <section id="tab-builder" class="card">
+      <div class="row">
+        <div class="field">
+          <label for="bSurveyId">Mã khảo sát (surveyId - bỏ trống để tự sinh)</label>
+          <input id="bSurveyId" type="text" placeholder="vd: sv03" />
+        </div>
+        <div class="field">
+          <label for="bTitle">Tiêu đề khảo sát *</label>
+          <input id="bTitle" type="text" value="Khảo sát mức độ hài lòng môn Cloud Computing" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="bDesc">Mô tả ngắn</label>
+        <input id="bDesc" type="text" value="Đánh giá chất lượng bài thực hành AWS" />
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px;">
+        <strong>Danh sách câu hỏi</strong>
+        <button class="btn" type="button" onclick="addQuestion()">+ Thêm câu hỏi</button>
+      </div>
+      <div id="builderQuestions"></div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-primary" type="button" onclick="createSurvey()">Tạo khảo sát (POST /surveys)</button>
+        <button class="btn" type="button" onclick="previewSchema()">Xem JSON Schema</button>
+      </div>
+      <div id="builderStatus"></div>
+      <pre id="schemaPreview" class="hidden"></pre>
+    </section>
+
+    <!-- TAB 2: RESPOND -->
+    <section id="tab-respond" class="card hidden">
+      <div class="row" style="align-items:end;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="rSurveyId">Mã khảo sát (surveyId)</label>
+          <input id="rSurveyId" type="text" value="sv02" placeholder="Nhập surveyId, vd: sv01, sv02" />
+        </div>
+        <div>
+          <button class="btn btn-primary" type="button" onclick="loadSurvey()">Tải câu hỏi (GET /surveys/{id})</button>
+        </div>
+      </div>
+
+      <div id="surveyFormArea" class="hidden" style="margin-top:18px; border-top:1px solid var(--border); padding-top:16px;">
+        <h2 id="rTitle" style="margin:0 0 4px; font-size:18px;"></h2>
+        <p id="rDesc" style="margin:0 0 14px; color:var(--muted); font-size:13px;"></p>
+
+        <div class="field">
+          <label for="rRespondentId">Mã người trả lời (respondentId - dùng chống nộp trùng) *</label>
+          <input id="rRespondentId" type="text" placeholder="vd: 24110050 hoặc u03" />
+        </div>
+
+        <div id="rQuestionsContainer"></div>
+        <button class="btn btn-primary" type="button" onclick="submitResponse()">Gửi câu trả lời (POST /responses)</button>
+      </div>
+      <div id="respondStatus"></div>
+    </section>
+
+    <!-- TAB 3: RESULTS -->
+    <section id="tab-results" class="card hidden">
+      <p style="margin-top:0;">
+        Trang biểu đồ thống kê từ Amazon Athena nằm tại
+        <a href="../charts/index.html" target="_blank">src/charts/index.html</a>.
+      </p>
+      <div class="row" style="align-items:end;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="resSurveyId">Kiểm tra API kết quả (GET /surveys/{id}/results)</label>
+          <input id="resSurveyId" type="text" value="sv01" />
+        </div>
+        <div>
+          <button class="btn btn-primary" type="button" onclick="fetchResults()">Gọi API Results</button>
+        </div>
+      </div>
+      <div id="resultsStatus"></div>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_API = "https://f3dz1l8v6a.execute-api.us-east-1.amazonaws.com";
+    const apiInput = document.getElementById("apiBaseUrl");
+    apiInput.value = localStorage.getItem("survey_api_url") || DEFAULT_API;
+
+    let builderQuestions = [
+      {
+        questionId: "q1",
+        text: "Bạn đánh giá thế nào về bài thực hành AWS?",
+        type: "single_choice",
+        required: true,
+        options: ["Rat hai long", "Hai long", "Binh thuong", "Chua hai long"]
+      }
+    ];
+    let loadedSurvey = null;
+
+    function getApiUrl() {
+      return apiInput.value.trim().replace(/\/+$/, "");
+    }
+
+    function saveApiUrl() {
+      localStorage.setItem("survey_api_url", getApiUrl());
+      showStatus("builderStatus", "success", "Đã lưu API Base URL: " + getApiUrl());
+    }
+
+    function switchTab(name, btn) {
+      ["builder", "respond", "results"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function showStatus(elId, type, msg) {
+      const el = document.getElementById(elId);
+      el.className = "alert " + type;
+      el.textContent = msg;
+    }
+
+    function renderBuilderQuestions() {
+      const container = document.getElementById("builderQuestions");
+      container.innerHTML = "";
+      builderQuestions.forEach((q, idx) => {
+        const box = document.createElement("div");
+        box.className = "q-box";
+        box.innerHTML = `
+          <div class="q-head">
+            <span>Câu hỏi #${idx + 1}</span>
+            <button class="btn btn-danger" type="button" onclick="removeQuestion(${idx})">Xóa</button>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>questionId</label>
+              <input type="text" value="${escapeHtml(q.questionId)}" oninput="builderQuestions[${idx}].questionId=this.value" />
+            </div>
+            <div class="field">
+              <label>Loại câu hỏi</label>
+              <select onchange="builderQuestions[${idx}].type=this.value; renderBuilderQuestions()">
+                <option value="single_choice" ${q.type === "single_choice" ? "selected" : ""}>single_choice (Chọn 1)</option>
+                <option value="multiple_choice" ${q.type === "multiple_choice" ? "selected" : ""}>multiple_choice (Chọn nhiều)</option>
+                <option value="rating" ${q.type === "rating" ? "selected" : ""}>rating (1-5)</option>
+                <option value="text" ${q.type === "text" ? "selected" : ""}>text (Tự luận)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Nội dung câu hỏi</label>
+            <input type="text" value="${escapeHtml(q.text)}" oninput="builderQuestions[${idx}].text=this.value" />
+          </div>
+          ${(q.type === "single_choice" || q.type === "multiple_choice") ? `
+            <div class="field">
+              <label>Các lựa chọn (cách nhau bởi dấu phẩy)</label>
+              <input type="text" value="${escapeHtml((q.options || []).join(", "))}"
+                oninput="builderQuestions[${idx}].options=this.value.split(',').map(s=>s.trim()).filter(Boolean)" />
+            </div>` : ""}
+          <label class="opt-label">
+            <input type="checkbox" ${q.required ? "checked" : ""} onchange="builderQuestions[${idx}].required=this.checked" />
+            Bắt buộc trả lời
+          </label>
+        `;
+        container.appendChild(box);
+      });
+    }
+
+    function addQuestion() {
+      const nextIdx = builderQuestions.length + 1;
+      builderQuestions.push({
+        questionId: "q" + nextIdx,
+        text: "",
+        type: "single_choice",
+        required: true,
+        options: ["Lựa chọn 1", "Lựa chọn 2"]
+      });
+      renderBuilderQuestions();
+    }
+
+    function removeQuestion(idx) {
+      if (builderQuestions.length <= 1) return alert("Cần ít nhất 1 câu hỏi.");
+      builderQuestions.splice(idx, 1);
+      renderBuilderQuestions();
+    }
+
+    function buildPayload() {
+      const payload = {
+        title: document.getElementById("bTitle").value.trim(),
+        description: document.getElementById("bDesc").value.trim(),
+        questions: builderQuestions.map((q) => {
+          const item = {
+            questionId: q.questionId.trim(),
+            text: q.text.trim(),
+            type: q.type,
+            required: !!q.required
+          };
+          if (q.type === "single_choice" || q.type === "multiple_choice") {
+            item.options = q.options || [];
+          }
+          return item;
+        })
+      };
+      const sid = document.getElementById("bSurveyId").value.trim();
+      if (sid) payload.surveyId = sid;
+      return payload;
+    }
+
+    function previewSchema() {
+      const pre = document.getElementById("schemaPreview");
+      pre.classList.toggle("hidden");
+      pre.textContent = JSON.stringify(buildPayload(), null, 2);
+    }
+
+    async function createSurvey() {
+      const payload = buildPayload();
+      showStatus("builderStatus", "warn", "Đang gửi POST /surveys...");
+      try {
+        const res = await fetch(getApiUrl() + "/surveys", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          const createdId = data.survey?.surveyId || "";
+          document.getElementById("rSurveyId").value = createdId;
+          showStatus("builderStatus", "success", `HTTP ${res.status} - Tạo thành công! surveyId = ${createdId}\n` + JSON.stringify(data, null, 2));
+        } else {
+          showStatus("builderStatus", "error", `HTTP ${res.status} - ${data.message || "Lỗi"}`);
+        }
+      } catch (err) {
+        showStatus("builderStatus", "error", "Lỗi kết nối API (kiểm tra URL hoặc CORS): " + err.message);
+      }
+    }
+
+    async function loadSurvey() {
+      const sid = document.getElementById("rSurveyId").value.trim();
+      if (!sid) return showStatus("respondStatus", "error", "Vui lòng nhập surveyId.");
+      showStatus("respondStatus", "warn", "Đang tải GET /surveys/" + sid + "...");
+      try {
+        const res = await fetch(getApiUrl() + "/surveys/" + encodeURIComponent(sid));
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("surveyFormArea").classList.add("hidden");
+          return showStatus("respondStatus", "error", `HTTP ${res.status} - ${data.message || "Không tìm thấy"}`);
+        }
+        loadedSurvey = data;
+        document.getElementById("rTitle").textContent = data.title;
+        document.getElementById("rDesc").textContent = data.description || "";
+        const qWrap = document.getElementById("rQuestionsContainer");
+        qWrap.innerHTML = "";
+        (data.questions || []).forEach((q) => {
+          const div = document.createElement("div");
+          div.className = "q-box";
+          let inputHtml = "";
+          if (q.type === "single_choice") {
+            inputHtml = (q.options || []).map((opt) => `
+              <label class="opt-label">
+                <input type="radio" name="ans_${q.questionId}" value="${escapeHtml(opt)}" />
+                <span>${escapeHtml(opt)}</span>
+              </label>`).join("");
+          } else if (q.type === "multiple_choice") {
+            inputHtml = (q.options || []).map((opt) => `
+              <label class="opt-label">
+                <input type="checkbox" name="ans_${q.questionId}" value="${escapeHtml(opt)}" />
+                <span>${escapeHtml(opt)}</span>
+              </label>`).join("");
+          } else if (q.type === "rating") {
+            inputHtml = `<select id="ans_${q.questionId}">
+              <option value="">-- Chọn mức đánh giá --</option>
+              <option value="5">5 - Rất tốt</option>
+              <option value="4">4 - Tốt</option>
+              <option value="3">3 - Bình thường</option>
+              <option value="2">2 - Kém</option>
+              <option value="1">1 - Rất kém</option>
+            </select>`;
+          } else {
+            inputHtml = `<textarea id="ans_${q.questionId}" rows="2" placeholder="Nhập câu trả lời..."></textarea>`;
+          }
+          div.innerHTML = `<div style="font-weight:600; margin-bottom:6px;">${escapeHtml(q.text)} ${q.required ? '<span style="color:#cf222e">*</span>' : ''}</div>${inputHtml}`;
+          qWrap.appendChild(div);
+        });
+        document.getElementById("surveyFormArea").classList.remove("hidden");
+        document.getElementById("respondStatus").className = "";
+        document.getElementById("respondStatus").textContent = "";
+      } catch (err) {
+        showStatus("respondStatus", "error", "Lỗi gọi API: " + err.message);
+      }
+    }
+
+    async function submitResponse() {
+      if (!loadedSurvey) return;
+      const respondentId = document.getElementById("rRespondentId").value.trim();
+      if (!respondentId) return showStatus("respondStatus", "error", "Vui lòng nhập respondentId.");
+
+      const answers = {};
+      (loadedSurvey.questions || []).forEach((q) => {
+        if (q.type === "single_choice") {
+          const checked = document.querySelector(`input[name="ans_${q.questionId}"]:checked`);
+          if (checked) answers[q.questionId] = checked.value;
+        } else if (q.type === "multiple_choice") {
+          const checked = Array.from(document.querySelectorAll(`input[name="ans_${q.questionId}"]:checked`)).map((el) => el.value);
+          if (checked.length > 0) answers[q.questionId] = checked;
+        } else {
+          const val = document.getElementById(`ans_${q.questionId}`)?.value.trim();
+          if (val) answers[q.questionId] = val;
+        }
+      });
+
+      showStatus("respondStatus", "warn", "Đang gửi câu trả lời...");
+      try {
+        const res = await fetch(getApiUrl() + "/surveys/" + encodeURIComponent(loadedSurvey.surveyId) + "/responses", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ respondentId, answers })
+        });
+        const data = await res.json();
+        if (res.status === 201) {
+          showStatus("respondStatus", "success", `HTTP 201 Created - ${data.message}\nresponseId: ${data.responseId}`);
+        } else if (res.status === 409) {
+          showStatus("respondStatus", "warn", `HTTP 409 Conflict (Chặn nộp trùng) - ${data.message}`);
+        } else {
+          showStatus("respondStatus", "error", `HTTP ${res.status} - ${data.message || "Lỗi"}`);
+        }
+      } catch (err) {
+        showStatus("respondStatus", "error", "Lỗi gửi API: " + err.message);
+      }
+    }
+
+    async function fetchResults() {
+      const sid = document.getElementById("resSurveyId").value.trim();
+      showStatus("resultsStatus", "warn", "Đang gọi GET /surveys/" + sid + "/results...");
+      try {
+        const res = await fetch(getApiUrl() + "/surveys/" + encodeURIComponent(sid) + "/results");
+        const data = await res.json();
+        showStatus("resultsStatus", res.ok ? "success" : "error", `HTTP ${res.status}\n` + JSON.stringify(data, null, 2));
+      } catch (err) {
+        showStatus("resultsStatus", "error", "Chưa kết nối endpoint /results hoặc lỗi CORS: " + err.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    renderBuilderQuestions();
+  </script>
+</body>
+</html>

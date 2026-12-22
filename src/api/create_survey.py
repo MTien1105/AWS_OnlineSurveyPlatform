@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -13,6 +14,7 @@ SURVEYS_TABLE = os.environ.get("SURVEYS_TABLE", "Surveys")
 table = dynamodb.Table(SURVEYS_TABLE)
 
 ALLOWED_TYPES = {"single_choice", "multiple_choice", "rating", "text"}
+ID_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
 def _response(status_code, body):
@@ -51,29 +53,45 @@ def lambda_handler(event, context):
     except (ValueError, TypeError):
         return _response(400, {"message": "JSON body không hợp lệ"})
 
-    title = (data.get("title") or "").strip()
+    if not isinstance(data, dict):
+        return _response(400, {"message": "Body phải là JSON object"})
+
+    title = (data.get("title") or "").strip() if isinstance(data.get("title"), str) else ""
     questions = data.get("questions")
 
-    if not title:
-        return _response(400, {"message": "Thiếu tiêu đề khảo sát (title)"})
+    if not title or len(title) > 200:
+        return _response(400, {"message": "Tiêu đề khảo sát (title) phải từ 1-200 ký tự"})
     if not isinstance(questions, list) or len(questions) == 0:
         return _response(400, {"message": "Danh sách câu hỏi (questions) phải có ít nhất 1 câu"})
 
+    seen_qids = set()
     for idx, q in enumerate(questions):
-        if not isinstance(q, dict) or not q.get("questionId") or not q.get("text"):
+        if not isinstance(q, dict) or not isinstance(q.get("questionId"), str) or not isinstance(q.get("text"), str):
             return _response(400, {"message": f"Câu hỏi thứ {idx + 1} thiếu questionId hoặc text"})
+        qid = q["questionId"].strip()
+        if not ID_PATTERN.match(qid) or qid in seen_qids:
+            return _response(400, {"message": f"questionId '{qid}' không hợp lệ hoặc bị trùng"})
+        seen_qids.add(qid)
+        if not q["text"].strip():
+            return _response(400, {"message": f"Nội dung câu '{qid}' không được rỗng"})
         q_type = q.get("type")
         if q_type not in ALLOWED_TYPES:
             return _response(400, {"message": f"Loại câu hỏi '{q_type}' không hợp lệ"})
         if q_type in ("single_choice", "multiple_choice"):
             opts = q.get("options")
-            if not isinstance(opts, list) or len(opts) < 2:
+            if not isinstance(opts, list) or len(opts) < 2 or any(not isinstance(o, str) or not o.strip() for o in opts):
                 return _response(
                     400,
-                    {"message": f"Câu '{q['questionId']}' cần ít nhất 2 lựa chọn (options)"},
+                    {"message": f"Câu '{qid}' cần ít nhất 2 lựa chọn hợp lệ (options)"},
                 )
 
-    survey_id = (data.get("surveyId") or "").strip() or f"sv-{uuid.uuid4().hex[:8]}"
+    raw_sid = data.get("surveyId")
+    if raw_sid is not None and str(raw_sid).strip():
+        survey_id = str(raw_sid).strip()
+        if not ID_PATTERN.match(survey_id):
+            return _response(400, {"message": "surveyId chỉ gồm chữ, số, '-' hoặc '_' (tối đa 64 ký tự)"})
+    else:
+        survey_id = f"sv-{uuid.uuid4().hex[:8]}"
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     item = {

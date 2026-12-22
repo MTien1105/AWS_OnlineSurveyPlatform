@@ -1,0 +1,220 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Online Survey Platform with Results Analysis (Serverless Phase 1)
+  Uses existing AWS Learner Lab LabRole (does not create any IAM User/Role).
+
+Parameters:
+  LabRoleArn:
+    Type: String
+    Default: arn:aws:iam::785150282795:role/LabRole
+    Description: ARN cua IAM Role co san trong AWS Learner Lab (LabRole)
+  RawDataBucketName:
+    Type: String
+    Default: survey-raw-data-team5060
+    Description: Ten S3 bucket luu du lieu export tu DynamoDB
+  AthenaResultsBucketName:
+    Type: String
+    Default: survey-athena-results-team5060
+    Description: Ten S3 bucket luu ket qua truy van Athena
+  ProjectTag:
+    Type: String
+    Default: OnlineSurveyPlatform
+  OwnerTag:
+    Type: String
+    Default: "24110050"
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 128
+    Role: !Ref LabRoleArn
+    Environment:
+      Variables:
+        SURVEYS_TABLE: !Ref SurveysTable
+        RESPONSES_TABLE: !Ref SurveyResponsesTable
+        RAW_BUCKET: !Ref RawDataBucketName
+
+Resources:
+  # ==================== DynamoDB (On-demand + Default Encryption) ====================
+  SurveysTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Surveys
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: surveyId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: surveyId
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  SurveyResponsesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: SurveyResponses
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: surveyId
+          AttributeType: S
+        - AttributeName: respondentKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: surveyId
+          KeyType: HASH
+        - AttributeName: respondentKey
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ==================== S3 Buckets (Block Public Access + AES256) ====================
+  RawDataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref RawDataBucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref AthenaResultsBucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ==================== API Gateway (HTTP API + CORS + Throttling) ====================
+  SurveyHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  # ==================== Lambda Functions (dung LabRole) ====================
+  CreateSurveyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: survey-create-survey
+      CodeUri: ../src/api/
+      Handler: create_survey.lambda_handler
+      Events:
+        CreateSurveyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SurveyHttpApi
+            Path: /surveys
+            Method: POST
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  GetSurveyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: survey-get-survey
+      CodeUri: ../src/api/
+      Handler: get_survey.lambda_handler
+      Events:
+        GetSurveyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SurveyHttpApi
+            Path: /surveys/{id}
+            Method: GET
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  SubmitResponseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: survey-submit-response
+      CodeUri: ../src/api/
+      Handler: submit_response.lambda_handler
+      Events:
+        SubmitResponseApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SurveyHttpApi
+            Path: /surveys/{id}/responses
+            Method: POST
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  ExportToS3Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: survey-export-s3
+      CodeUri: ../src/analytics/
+      Handler: export_to_s3.lambda_handler
+      Environment:
+        Variables:
+          EXPORT_S3_KEY: responses/dynamo-export.json
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+Outputs:
+  ApiEndpoint:
+    Description: Invoke URL cua API Gateway HTTP API
+    Value: !Sub "https://${SurveyHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  SurveysTableName:
+    Value: !Ref SurveysTable
+  SurveyResponsesTableName:
+    Value: !Ref SurveyResponsesTable
+  RawDataBucketName:
+    Value: !Ref RawDataBucket
+  AthenaResultsBucketName:
+    Value: !Ref AthenaResultsBucket

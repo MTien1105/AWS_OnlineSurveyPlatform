@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -11,6 +12,7 @@ from botocore.exceptions import ClientError
 dynamodb = boto3.resource("dynamodb")
 SURVEYS_TABLE = os.environ.get("SURVEYS_TABLE", "Surveys")
 RESPONSES_TABLE = os.environ.get("RESPONSES_TABLE", "SurveyResponses")
+ID_PATTERN = re.compile(r"^[a-zA-Z0-9_.@-]{1,64}$")
 
 surveys_table = dynamodb.Table(SURVEYS_TABLE)
 responses_table = dynamodb.Table(RESPONSES_TABLE)
@@ -57,11 +59,15 @@ def lambda_handler(event, context):
     except (ValueError, TypeError):
         return _response(400, {"message": "JSON body không hợp lệ"})
 
-    respondent_id = (data.get("respondentId") or "").strip()
+    if not isinstance(data, dict):
+        return _response(400, {"message": "Body phải là JSON object"})
+
+    raw_rid = data.get("respondentId")
+    respondent_id = raw_rid.strip() if isinstance(raw_rid, str) else ""
     answers = data.get("answers")
 
-    if not respondent_id:
-        return _response(400, {"message": "Thiếu respondentId (dùng để chống nộp trùng)"})
+    if not respondent_id or not ID_PATTERN.match(respondent_id):
+        return _response(400, {"message": "respondentId không hợp lệ (1-64 ký tự, không chứa khoảng trắng)"})
     if not isinstance(answers, dict) or len(answers) == 0:
         return _response(400, {"message": "Thiếu câu trả lời (answers phải là object {questionId: answer})"})
 

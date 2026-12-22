@@ -1,13 +1,15 @@
 import json
-import boto3
+import os
 from decimal import Decimal
+
+import boto3
 
 dynamodb = boto3.resource("dynamodb")
 s3 = boto3.client("s3")
 
-TABLE_NAME = "SurveyResponses"
-BUCKET_NAME = "survey-raw-data-team5060"
-S3_KEY = "responses/dynamo-export.json"
+TABLE_NAME = os.environ.get("RESPONSES_TABLE", "SurveyResponses")
+BUCKET_NAME = os.environ.get("RAW_BUCKET", "survey-raw-data-team5060")
+S3_KEY = os.environ.get("EXPORT_S3_KEY", "responses/dynamo-export.json")
 
 
 def convert_decimal(obj):
@@ -39,14 +41,16 @@ def lambda_handler(event, context):
         Bucket=BUCKET_NAME,
         Key=S3_KEY,
         Body=body.encode("utf-8"),
-        ContentType="application/json"
+        ContentType="application/json",
     )
 
     return {
         "statusCode": 200,
-        "body": json.dumps({
-            "message": "Exported DynamoDB responses to S3 successfully",
-            "exported_count": len(items),
-            "s3_path": f"s3://{BUCKET_NAME}/{S3_KEY}"
-        })
+        "body": json.dumps(
+            {
+                "message": "Exported DynamoDB responses to S3 successfully",
+                "exported_count": len(items),
+                "s3_path": f"s3://{BUCKET_NAME}/{S3_KEY}",
+            }
+        ),
     }
