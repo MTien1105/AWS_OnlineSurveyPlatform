@@ -2,57 +2,78 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Survey Results Charts</title>
+  <title>Survey Results Charts (Live)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; }
-    h2 { text-align: center; }
-    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+    h2, p { text-align: center; }
+    .toolbar { text-align: center; margin: 12px 0; display: flex; gap: 8px; justify-content: center; }
+    .toolbar input { width: 420px; padding: 6px 10px; }
+    .toolbar button { padding: 6px 14px; cursor: pointer; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
     .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
   </style>
 </head>
 <body>
-  <h2>Thống kê kết quả khảo sát (Athena Results)</h2>
-  <p style="text-align:center;">Câu hỏi q1 - Tổng số phản hồi: 5</p>
+  <h2>Thống kê kết quả khảo sát (Live API)</h2>
+  <p id="status">Đang tải dữ liệu từ AWS...</p>
+
+  <div class="toolbar">
+    <input id="apiUrlInput" type="text" value="https://f3dz1l8v6a.execute-api.us-east-1.amazonaws.com/results" />
+    <button onclick="loadResults()">Tải lại dữ liệu</button>
+  </div>
 
   <div class="charts">
-    <div class="card">
-      <canvas id="barChart"></canvas>
-    </div>
-    <div class="card">
-      <canvas id="pieChart"></canvas>
-    </div>
+    <div class="card"><canvas id="barChart"></canvas></div>
+    <div class="card"><canvas id="pieChart"></canvas></div>
   </div>
 
   <script>
-    const labels = ["Rat hai long", "Hai long", "Binh thuong"];
-    const counts = [3, 1, 1];
-    const percentages = [60, 20, 20];
+    let barChart, pieChart;
+    const colors = ["#2e7d32", "#1976d2", "#ed6c02", "#9c27b0", "#d32f2f", "#00838f"];
 
-    new Chart(document.getElementById("barChart"), {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [{
-          label: "Số lượt chọn",
-          data: counts,
-          backgroundColor: ["#2e7d32", "#1976d2", "#ed6c02"]
-        }]
-      },
-      options: { plugins: { title: { display: true, text: "Phân bố số phiếu (Bar Chart)" } } }
-    });
+    async function loadResults() {
+      const apiUrl = document.getElementById("apiUrlInput").value.trim();
+      const status = document.getElementById("status");
+      status.innerText = "Đang tải dữ liệu từ AWS...";
 
-    new Chart(document.getElementById("pieChart"), {
-      type: "pie",
-      data: {
-        labels: labels.map((l, i) => `${l} (${percentages[i]}%)`),
-        datasets: [{
-          data: percentages,
-          backgroundColor: ["#2e7d32", "#1976d2", "#ed6c02"]
-        }]
-      },
-      options: { plugins: { title: { display: true, text: "Tỷ lệ phần trăm (Pie Chart)" } } }
-    });
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.results || [];
+        const labels = items.map((x) => x.answer);
+        const counts = items.map((x) => x.total_votes);
+        const pcts = items.map((x) => x.percentage);
+
+        status.innerText = `Tổng số phản hồi thật từ AWS: ${data.total_responses}`;
+
+        if (barChart) barChart.destroy();
+        if (pieChart) pieChart.destroy();
+
+        barChart = new Chart(document.getElementById("barChart"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{ label: "Số lượt chọn", data: counts, backgroundColor: colors }],
+          },
+          options: { plugins: { title: { display: true, text: "Phân bố số phiếu (Bar Chart)" } } },
+        });
+
+        pieChart = new Chart(document.getElementById("pieChart"), {
+          type: "pie",
+          data: {
+            labels: labels.map((l, i) => `${l} (${pcts[i]}%)`),
+            datasets: [{ data: pcts, backgroundColor: colors }],
+          },
+          options: { plugins: { title: { display: true, text: "Tỷ lệ phần trăm (Pie Chart)" } } },
+        });
+      } catch (err) {
+        status.innerText = "Lỗi khi gọi API: " + err.message;
+      }
+    }
+
+    loadResults();
   </script>
 </body>
 </html>

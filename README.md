@@ -39,7 +39,7 @@ Mọi tài nguyên AWS khi tạo đều phải gắn đủ 2 tag:
 - Bảng DynamoDB: `Surveys`, `SurveyResponses`
 - S3 bucket: `survey-<muc-dich>-<MSSV>` (ví dụ `survey-raw-data-24110060`)
 - Lambda function: `survey-<chuc-nang>` (ví dụ `survey-submit-response`)
-- Glue: database `survey_db`, crawler `survey-responses-crawler`
+- Glue: database `survey_analytics_db`, crawler `survey-responses-crawler`
 
 ### Dọn dẹp & chi phí
 - Kết thúc mỗi buổi làm việc nhớ bấm End Lab trên Learner Lab.

@@ -1,3 +1,4 @@
+-- Thống kê số lượt chọn và tỷ lệ % từng đáp án theo câu hỏi
 SELECT
   questionid,
   answer,
@@ -6,3 +7,12 @@ SELECT
 FROM responses
 GROUP BY questionid, answer
 ORDER BY total_votes DESC;
+
+-- Kiểm tra phản hồi trùng lặp theo surveyId và respondentId (xác minh duplicate-response prevention)
+SELECT
+  surveyid,
+  respondentid,
+  COUNT(*) AS dup_count
+FROM responses
+GROUP BY surveyid, respondentid
+HAVING COUNT(*) > 1;
