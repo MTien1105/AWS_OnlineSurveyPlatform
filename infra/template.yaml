@@ -202,6 +202,34 @@ Resources:
       Environment:
         Variables:
           EXPORT_S3_KEY: responses/dynamo-export.json
+      Events:
+        ExportSchedule:
+          Type: Schedule
+          Properties:
+            Name: survey-export-schedule
+            Description: Dinh ky export du lieu SurveyResponses tu DynamoDB sang S3
+            Schedule: rate(1 hour)
+            Enabled: true
+      Tags:
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  GetResultsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: survey-get-results
+      CodeUri: ../src/analytics/
+      Handler: get_results.lambda_handler
+      Environment:
+        Variables:
+          S3_KEY: responses/dynamo-export.json
+      Events:
+        GetResultsApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SurveyHttpApi
+            Path: /results
+            Method: GET
       Tags:
         Project: !Ref ProjectTag
         Owner: !Ref OwnerTag

@@ -9,7 +9,7 @@
 | MSSV | Họ tên | Phần phụ trách Tuần 3 | Tổng giờ |
 | :--- | :--- | :--- | :---: |
 | `24110050` | Phan Thế Quân (Nhóm trưởng) | Web Frontend (`src/frontend/`), Security (Env vars, Input validation, API Throttling, Encryption), IaC (`infra/template.yaml`), `README.md`, test end-to-end | 8 |
-| `24110060` | Nguyễn Võ Mạnh Tiến | S3 Security & Tags, Lambda `survey-get-results`, route `GET /results` & Live Charts, Athena duplicate-check SQL, CloudWatch Dashboard & Alarm | 8 |
+| `24110060` | Nguyễn Võ Mạnh Tiến | S3 Security & Tags, Lambda `survey-get-results`, route `GET /results` & Live Charts, EventBridge Schedule (`survey-export-schedule`), cập nhật `infra/template.yaml`, Athena SQL, CloudWatch Dashboard & Alarm | 9 |
 
 ---
 
@@ -24,11 +24,12 @@
 
 ---
 
-### Sinh viên 24110060 – Nguyễn Võ Mạnh Tiến (Tổng: 8 giờ)
+### Sinh viên 24110060 – Nguyễn Võ Mạnh Tiến (Tổng: 9 giờ)
 
 | Date | Task performed | Hours | AWS services / resources | Evidence (link / file) | Problems & how solved |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | 21/12 | Kiểm tra bảo mật 2 S3 buckets (`Block all public access`, `SSE-S3`), sửa lại Tags đúng chuẩn (`Project`, `Owner`); tạo Lambda `survey-get-results` (dùng `LabRole`) kèm Environment variables | 3 | S3, Lambda (`LabRole`) | `evidence/week3/s3-raw-security.png`, `s3-results-security.png`, `lambda-get-results.png` | Tag S3 bị gộp nhầm 1 dòng `OnlineSurveyPlatform:24110060` -> xóa và thêm lại đúng 2 dòng `Project` và `Owner` |
-| 22/12 | Hoàn thiện `src/analytics/get_results.py` đọc định dạng `answers` từ DynamoDB, chạy `survey-export-to-s3`, gắn route `GET /results` trên API Gateway, nối `src/charts/index.html` vẽ biểu đồ live và thêm câu SQL kiểm tra trùng lặp vào `queries.sql` | 2.5 | API Gateway (`GET /results`), Lambda (`survey-export-to-s3`, `survey-get-results`), S3, Athena | `src/analytics/get_results.py`, `src/analytics/queries.sql`, `src/charts/index.html`, `evidence/week3/live-charts.png` | Mở trực tiếp bằng `file://` bị trình duyệt chặn CORS (`Failed to fetch`) và nhầm ô Key/Value `S3_KEY` -> sửa lại env var, deploy code đọc `answers` và chạy qua `http://localhost:8000` |
+| 22/12 | Hoàn thiện `src/analytics/get_results.py` đọc định dạng `answers` từ DynamoDB, chạy `export_survey_to_s3`, gắn route `GET /results` trên API Gateway, nối `src/charts/index.html` vẽ biểu đồ live và thêm câu SQL kiểm tra trùng lặp vào `queries.sql` | 2.5 | API Gateway (`GET /results`), Lambda (`export_survey_to_s3`, `survey-get-results`), S3, Athena | `src/analytics/get_results.py`, `src/analytics/queries.sql`, `src/charts/index.html`, `evidence/week3/live-charts.png` | Mở trực tiếp bằng `file://` bị trình duyệt chặn CORS (`Failed to fetch`) và nhầm ô Key/Value `S3_KEY` -> sửa lại env var, deploy code đọc `answers` và chạy qua `http://localhost:8000` |
 | 22/12 | Thiết lập giám sát CloudWatch: tạo Dashboard `OnlineSurvey-Dashboard` (theo dõi `Invocations`, `Errors`, `Duration` của các Lambda `survey-*`) và Alarm `SurveyLambda-Errors-Alarm` (`Errors > 0` trong 5 phút) | 2.5 | CloudWatch (Dashboard, Alarm, Metrics), Lambda | `evidence/week3/cloudwatch-dashboard.png`, `cloudwatch-alarm.png` | Bỏ qua SNS Notification khi tạo Alarm để tránh phát sinh thêm dịch vụ ngoài phạm vi Learner Lab |
-| **Total** | | **8** | | | |
+| 22/12 | Bổ sung theo góp ý GVHD: tạo EventBridge Schedule (`survey-export-schedule`, dùng `LabRole`) tự động gọi `export_survey_to_s3`, kiểm tra log tự chạy thành công trên CloudWatch, rồi chỉnh lại `rate(1 hour)`; bổ sung `ExportSchedule` và `GetResultsFunction` (`survey-get-results`) vào `infra/template.yaml` | 1 | EventBridge Scheduler, Lambda (`export_survey_to_s3`), CloudWatch Logs, CloudFormation/SAM | `infra/template.yaml`, `evidence/week3/eventbridge-schedule.png`, `evidence/week3/eventbridge-auto-run.png` | Giao diện mới EventBridge dùng *Scheduler → Schedules* (thay vì Rules) -> chọn `Use existing role: LabRole`, test với `rate(5 minutes)` xác nhận chạy tự động trên CloudWatch Logs rồi chuyển về `rate(1 hour)` khớp `template.yaml` |
+| **Total** | | **9** | | | |
