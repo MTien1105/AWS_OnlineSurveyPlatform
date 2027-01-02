@@ -2,7 +2,10 @@
 
 **Đề tài:** Online Survey Platform with Results Analysis  
 **Repo:** https://github.com/MTien1105/AWS_OnlineSurveyPlatform  
-**AWS Region:** `us-east-1` · **Tài khoản AWS chung:** `24110050` (`7851-5028-2795`)
+**AWS Region:** `us-east-1` · **Tài khoản AWS chung:** `24110050` (`7851-5028-2795`)  
+**Video Demo:** https://drive.google.com/file/d/1IM8-A3LhvrAO4xfzZb3ZQ4b8l8Emt9Ya/view?usp=sharing (**Thời lượng tổng: `07:57`**, đạt yêu cầu `≤ 10 phút`) · Bản lưu trong repo: `evidence/week4/OnlineSurveyPlatform_Demo_24110050_24110060.mp4` (25.67 MB)
+
+> **Ghi chú về nhịp commit ngày 27/12:** Phần việc ngày `27/12` (cập nhật sơ đồ `architecture-v1.drawio`, hoàn thiện Báo cáo cuối kỳ và quay Video Demo Phần 1) được thực hiện cục bộ trên máy cá nhân và đẩy lên GitHub ngày `29/12` trong các commit `75b72bd` và `1c06558`. Nhóm rút kinh nghiệm giữ nhịp commit đều hơn theo từng ngày làm việc.
 
 ### Tóm tắt thành viên & số giờ
 
